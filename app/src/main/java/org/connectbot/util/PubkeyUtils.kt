@@ -62,14 +62,26 @@ object PubkeyUtils {
      */
     @Throws(Exception::class)
     private fun decrypt(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
-        if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V3_MAGIC)) {
-            return Encryptor.decryptV3(saltAndCiphertext, secret)
+        // A legacy blob's random 8-byte salt can begin with a magic prefix by chance (about 2^-24),
+        // so if a magic-prefixed decrypt fails, retry as legacy and rethrow the original error if that fails too.
+        val versioned: Exception? = try {
+            if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V3_MAGIC)) {
+                return Encryptor.decryptV3(saltAndCiphertext, secret)
+            }
+            if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V2_MAGIC)) {
+                return Encryptor.decryptV2(saltAndCiphertext, secret)
+                    ?: throw IllegalArgumentException("Truncated v2 key blob")
+            }
+            null
+        } catch (e: Exception) {
+            e
         }
-        if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V2_MAGIC)) {
-            return Encryptor.decryptV2(saltAndCiphertext, secret)
-                ?: throw IllegalArgumentException("Truncated v2 key blob")
+        try {
+            return decryptLegacy(saltAndCiphertext, secret)
+        } catch (legacyError: Exception) {
+            if (versioned != null) throw versioned
+            throw legacyError
         }
-        return decryptLegacy(saltAndCiphertext, secret)
     }
 
     @Throws(Exception::class)

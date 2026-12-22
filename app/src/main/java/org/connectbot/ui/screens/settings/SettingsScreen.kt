@@ -94,6 +94,7 @@ import org.connectbot.ui.PreviewScreen
 import org.connectbot.ui.components.FontDownloadProgressDialog
 import org.connectbot.ui.components.TextInputAlertDialog
 import org.connectbot.ui.screens.hosteditor.CryptoPolicyEditor
+import org.connectbot.ui.screens.hosteditor.enablesLegacyAlgorithms
 import org.connectbot.ui.screens.hosteditor.policyLabel
 import org.connectbot.ui.theme.ConnectBotTheme
 import org.connectbot.util.LanguageDownloadState
@@ -1689,6 +1690,7 @@ internal fun GlobalCryptoEditorDialog(
                         onResolve = resolvePolicy,
                         defaultMinimumRsaBits = defaults.minimumRsaBits,
                         defaultMinimumDhBits = defaults.minimumDhBits,
+                        legacyVisible = draft.enablesLegacyAlgorithms(),
                     )
                 } else if (error == null) {
                     CircularProgressIndicator()

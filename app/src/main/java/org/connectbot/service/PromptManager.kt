@@ -203,6 +203,31 @@ class PromptManager {
     }
 
     /**
+     * Request confirmation to replace a changed host key. The user must type the new fingerprint.
+     */
+    suspend fun requestChangedHostKeyPrompt(
+        hostname: String,
+        instructions: String?,
+        sha256: String,
+    ): Boolean {
+        val deferred = CompletableDeferred<PromptResponse>()
+        currentDeferred = deferred
+
+        _promptState.update {
+            PromptRequest.ChangedHostKeyPrompt(
+                hostname = hostname,
+                instructions = instructions,
+                sha256 = sha256,
+            )
+        }
+
+        val response = deferred.await()
+        _promptState.update { null }
+
+        return (response as? PromptResponse.BooleanResponse)?.value ?: false
+    }
+
+    /**
      * Respond to the current prompt
      */
     fun respond(response: PromptResponse) {

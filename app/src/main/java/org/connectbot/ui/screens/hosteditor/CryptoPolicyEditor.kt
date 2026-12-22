@@ -199,6 +199,7 @@ internal fun CryptoPolicyEditor(
                 config = config,
                 catalog = visibleCatalog[category].orEmpty(),
                 defaults = defaults[category].orEmpty(),
+                legacyVisible = legacyVisible,
                 onResolve = onResolve,
                 onDismiss = { editing = null },
                 onApply = {
@@ -285,6 +286,7 @@ private fun AlgorithmEditorDialog(
     config: HostCryptoConfig,
     catalog: List<SshAlgorithm>,
     defaults: List<String>,
+    legacyVisible: Boolean,
     onResolve: suspend (HostCryptoConfig) -> SshCryptoPolicy?,
     onDismiss: () -> Unit,
     onApply: (String?) -> Unit,
@@ -387,7 +389,7 @@ private fun AlgorithmEditorDialog(
                         }) { selected ->
                             val next = AlgorithmEditMode.valueOf(selected)
                             if (next == AlgorithmEditMode.EXACT && !exactInitialized) {
-                                val seeded = intendedAlgorithmOrder(defaults, rules).joinToString(",")
+                                val seeded = intendedAlgorithmOrder(defaults.filter { isAlgorithmVisible(it, legacyVisible) }, rules).joinToString(",")
                                 exact.edit {
                                     replace(0, length, seeded)
                                     selection = TextRange(seeded.length)
