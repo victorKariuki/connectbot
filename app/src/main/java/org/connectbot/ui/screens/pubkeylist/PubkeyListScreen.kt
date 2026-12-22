@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -140,6 +141,14 @@ fun PubkeyListScreen(
         uiState.error?.let { error ->
             snackbarHostState.showSnackbar(error)
             viewModel.clearError()
+        }
+    }
+
+    // Show snackbar for informational notices
+    LaunchedEffect(uiState.notice) {
+        uiState.notice?.let { notice ->
+            snackbarHostState.showSnackbar(notice)
+            viewModel.clearNotice()
         }
     }
 
@@ -304,6 +313,7 @@ fun PubkeyListScreen(
         onExportEncryptedPrivateKey = { pubkey, onPasswordRequired, onExportPassphraseRequired ->
             viewModel.requestExportPrivateKeyEncrypted(pubkey, onPasswordRequired, onExportPassphraseRequired)
         },
+        onReencryptKey = viewModel::reencryptKey,
         onImportKey = {
             filePickerLauncher.launch(arrayOf("*/*"))
         },
@@ -336,6 +346,7 @@ fun PubkeyListScreenContent(
     onImportKeyFromClipboard: () -> Unit,
     modifier: Modifier = Modifier,
     onImportYubiKey: (() -> Unit)? = null,
+    onReencryptKey: (Pubkey, String) -> Unit = { _, _ -> },
 ) {
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -450,6 +461,7 @@ fun PubkeyListScreenContent(
             onExportEncryptedPrivateKey = { onPasswordRequired, onExportPassphraseRequired ->
                 onExportEncryptedPrivateKey(pubkey, onPasswordRequired, onExportPassphraseRequired)
             },
+            onReencrypt = { passphrase -> onReencryptKey(pubkey, passphrase) },
             onEdit = { onNavigateToEdit(pubkey) },
             onClick = { onToggleKeyLoad(pubkey, it) },
         )
@@ -469,6 +481,7 @@ private fun PubkeyListItem(
     onExportPrivateKeyOpenSSH: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onExportPrivateKeyPem: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     onExportEncryptedPrivateKey: ((Pubkey, (String) -> Unit) -> Unit, (Pubkey, (String) -> Unit) -> Unit) -> Unit,
+    onReencrypt: (String) -> Unit,
     onEdit: () -> Unit,
     onClick: ((Pubkey, (String) -> Unit) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -478,6 +491,7 @@ private fun PubkeyListItem(
     var showMenu by remember { mutableStateOf(false) }
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showExportPassphraseDialog by remember { mutableStateOf(false) }
+    var showReencryptDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var passwordCallback by remember { mutableStateOf<((String) -> Unit)?>(null) }
     var exportPassphraseCallback by remember { mutableStateOf<((String) -> Unit)?>(null) }
@@ -725,6 +739,20 @@ private fun PubkeyListItem(
                             )
                         }
 
+                        // Re-encrypt a passphrase-protected key stored in an older format
+                        if (!isImported && item.canReencrypt) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.pubkey_reencrypt)) },
+                                onClick = {
+                                    showMenu = false
+                                    showReencryptDialog = true
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Refresh, null)
+                                },
+                            )
+                        }
+
                         // Delete
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.pubkey_delete)) },
@@ -761,7 +789,9 @@ private fun PubkeyListItem(
         // Password dialog for unlocking key
         if (showPasswordDialog && passwordCallback != null) {
             PubkeyPasswordDialog(
-                pubkey = pubkey,
+                title = stringResource(R.string.pubkey_unlock),
+                message = stringResource(R.string.pubkey_unlock_message, pubkey.nickname),
+                confirmButtonText = stringResource(R.string.pubkey_unlock),
                 onDismiss = {
                     showPasswordDialog = false
                     passwordCallback = null
@@ -788,6 +818,20 @@ private fun PubkeyListItem(
             )
         }
 
+        // Re-encrypt dialog: asks for the key's current passphrase
+        if (showReencryptDialog) {
+            PubkeyPasswordDialog(
+                title = stringResource(R.string.pubkey_reencrypt_title),
+                message = stringResource(R.string.pubkey_reencrypt_message, pubkey.nickname),
+                confirmButtonText = stringResource(R.string.pubkey_reencrypt_confirm),
+                onDismiss = { showReencryptDialog = false },
+                onProvidePassword = { passphrase ->
+                    showReencryptDialog = false
+                    onReencrypt(passphrase)
+                },
+            )
+        }
+
         // Export passphrase dialog
         if (showExportPassphraseDialog && exportPassphraseCallback != null) {
             ExportPassphraseDialog(
@@ -807,7 +851,9 @@ private fun PubkeyListItem(
 
 @Composable
 private fun PubkeyPasswordDialog(
-    pubkey: Pubkey,
+    title: String,
+    message: String,
+    confirmButtonText: String,
     onDismiss: () -> Unit,
     onProvidePassword: (String) -> Unit,
 ) {
@@ -819,13 +865,13 @@ private fun PubkeyPasswordDialog(
         value = password,
         onValueChange = { password = it },
         textFieldModifier = Modifier.testTag(PubkeyListTestTags.PASSWORD_FIELD),
-        confirmButtonText = stringResource(R.string.pubkey_unlock),
+        confirmButtonText = confirmButtonText,
         confirmButtonTestTag = PubkeyListTestTags.PASSWORD_CONFIRM_BUTTON,
         icon = { Icon(Icons.Default.Lock, contentDescription = null) },
-        title = { Text(stringResource(R.string.pubkey_unlock)) },
+        title = { Text(title) },
         message = {
             Text(
-                text = stringResource(R.string.pubkey_unlock_message, pubkey.nickname),
+                text = message,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
         },

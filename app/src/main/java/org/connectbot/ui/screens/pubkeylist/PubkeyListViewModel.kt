@@ -92,6 +92,10 @@ data class PubkeyListItemUiState(
     val canToggleLoaded: Boolean get() = pubkey.canLoadIntoMemory
     val canExportPrivateKey: Boolean get() = pubkey.canExportPrivateKey
     val isLoaded: Boolean get() = canToggleLoaded && loaded
+
+    /** Passphrase-protected keys stored in an older format can be rewritten in the current format. */
+    val canReencrypt: Boolean
+        get() = pubkey.encrypted && pubkey.canExportPrivateKey && !PubkeyUtils.isCurrentFormat(pubkey.privateKey)
 }
 
 data class PubkeyListUiState(
@@ -112,6 +116,8 @@ data class PubkeyListUiState(
     val isSavingImportNickname: Boolean = false,
     val importNicknameError: String? = null,
     val pivLabels: Map<UUID, String> = emptyMap(),
+    // Informational message shown in the snackbar (for example after a successful re-encrypt)
+    val notice: String? = null,
 ) {
     val items: List<PubkeyListItemUiState>
         get() = pubkeys.map { PubkeyListItemUiState(it, it.nickname in loadedKeyNicknames, pivLabels[it.id] ?: it.type) }
@@ -167,6 +173,10 @@ class PubkeyListViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    fun clearNotice() {
+        _uiState.update { it.copy(notice = null) }
     }
 
     fun deletePubkey(pubkey: Pubkey) {
@@ -476,6 +486,59 @@ class PubkeyListViewModel @Inject constructor(
         // Not encrypted - just need export passphrase
         onExportPassphraseRequired(pubkey) { exportPassphrase ->
             copyPrivateKeyEncryptedWithPasswords(pubkey, null, exportPassphrase)
+        }
+    }
+
+    /**
+     * Rewrites a passphrase-protected key stored in an older format (legacy or v2) as a v3 blob.
+     * The current passphrase must decode the stored key; the new blob is written only after it
+     * decodes again with the same passphrase.
+     */
+    fun reencryptKey(pubkey: Pubkey, passphrase: String) {
+        viewModelScope.launch {
+            try {
+                CryptoProviderState.ensureLoaded(context, dispatchers)
+                val newBlob = withContext(dispatchers.default) {
+                    if (passphrase.isEmpty()) throw PubkeyUtils.BadPasswordException()
+                    val oldBlob = pubkey.privateKey ?: throw IllegalStateException("No private key data")
+                    val privateKey = try {
+                        PubkeyUtils.decodePrivate(oldBlob, pubkey.type, passphrase)
+                    } catch (e: Exception) {
+                        // A wrong passphrase fails to decrypt, so treat any decode failure as a bad passphrase.
+                        Timber.d(e, "Re-encrypt: stored key did not decode with passphrase")
+                        throw PubkeyUtils.BadPasswordException()
+                    }
+                    if (privateKey == null) throw PubkeyUtils.BadPasswordException()
+
+                    val candidate = PubkeyUtils.getEncodedPrivate(privateKey, passphrase)
+                    PubkeyUtils.decodePrivate(candidate, pubkey.type, passphrase)
+                        ?: throw IllegalStateException("Re-encrypted key failed round trip")
+                    candidate
+                }
+                withContext(dispatchers.io) {
+                    // Re-read the row so a change made after the list was rendered is kept, and only
+                    // replace the blob if it is still the one that was decoded.
+                    val current = repository.getById(pubkey.id)
+                        ?: throw IllegalStateException("Key no longer exists")
+                    val stored = current.privateKey
+                    if (stored == null || !stored.contentEquals(pubkey.privateKey)) {
+                        throw IllegalStateException("Key changed while re-encrypting")
+                    }
+                    repository.save(current.copy(privateKey = newBlob))
+                }
+                _uiState.update {
+                    it.copy(notice = context.getString(R.string.pubkey_reencrypt_success))
+                }
+            } catch (_: PubkeyUtils.BadPasswordException) {
+                _uiState.update {
+                    it.copy(error = context.getString(R.string.pubkey_reencrypt_bad_passphrase))
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to re-encrypt key")
+                _uiState.update {
+                    it.copy(error = context.getString(R.string.pubkey_reencrypt_failed))
+                }
+            }
         }
     }
 

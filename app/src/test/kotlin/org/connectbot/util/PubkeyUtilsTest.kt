@@ -144,4 +144,31 @@ class PubkeyUtilsTest {
         assertThat(authPublicKey.algorithmName).isEqualTo("ssh-ed25519")
         assertThat(signature).isNotEmpty()
     }
+
+    @Test
+    fun isCurrentFormat_v3Blob_returnsTrue() {
+        val blob = Encryptor.V3_MAGIC + ByteArray(64) { 0x01 }
+
+        assertThat(PubkeyUtils.isCurrentFormat(blob)).isTrue()
+    }
+
+    @Test
+    fun isCurrentFormat_v2Blob_returnsFalse() {
+        val blob = Encryptor.V2_MAGIC + ByteArray(64) { 0x01 }
+
+        assertThat(PubkeyUtils.isCurrentFormat(blob)).isFalse()
+    }
+
+    @Test
+    fun isCurrentFormat_legacyBlob_returnsFalse() {
+        // Legacy blobs are an 8-byte salt followed by ciphertext, with no magic prefix.
+        val blob = ByteArray(8) { 0x01 } + ByteArray(64) { 0x02 }
+
+        assertThat(PubkeyUtils.isCurrentFormat(blob)).isFalse()
+    }
+
+    @Test
+    fun isCurrentFormat_nullBlob_returnsFalse() {
+        assertThat(PubkeyUtils.isCurrentFormat(null)).isFalse()
+    }
 }
