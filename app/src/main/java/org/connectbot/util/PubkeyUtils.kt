@@ -48,25 +48,27 @@ object PubkeyUtils {
             ", bytes=" + encoded.size + "]"
     }
 
-    /** Encrypts with the current (v2) format. */
+    /** Encrypts with the current (v3) format. */
     @Throws(Exception::class)
     private fun encrypt(cleartext: ByteArray?, secret: String): ByteArray {
         val data = cleartext ?: throw IllegalArgumentException("Encryption failed: cleartext is null")
-        return Encryptor.encryptV2(secret, data)
+        return Encryptor.encryptV3(secret, data)
     }
 
     /**
-     * Decrypts either the v2 format or the legacy format (8-byte salt, 1000 SHA-256 rounds).
-     * Legacy blobs are still readable so existing keys keep working.
+     * Decrypts a stored blob. The format is chosen by its magic prefix: "CB3" is v3, "CB2" is v2,
+     * and anything else is the legacy format (8-byte salt, 1000 SHA-256 rounds). A matching v3 or
+     * v2 magic never falls through to another format: a failed decryption throws.
      */
     @Throws(Exception::class)
     private fun decrypt(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
-        val v2 = try {
-            Encryptor.decryptV2(saltAndCiphertext, secret)
-        } catch (e: Exception) {
-            null
+        if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V3_MAGIC)) {
+            return Encryptor.decryptV3(saltAndCiphertext, secret)
         }
-        if (v2 != null) return v2
+        if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V2_MAGIC)) {
+            return Encryptor.decryptV2(saltAndCiphertext, secret)
+                ?: throw IllegalArgumentException("Truncated v2 key blob")
+        }
         return decryptLegacy(saltAndCiphertext, secret)
     }
 

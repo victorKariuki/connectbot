@@ -51,6 +51,7 @@ class EncryptorV2Test {
     }
 
     @Test
+    @Suppress("DEPRECATION")
     fun legacyBlobIsNotV2() {
         val salt = ByteArray(8)
         val legacy = Encryptor.encrypt(salt, 1000, "pw", cleartext)!!
