@@ -132,6 +132,8 @@
 	<!-- Snackbar message shown after a key was successfully rewritten in the current format -->
 	<string name="pubkey_reencrypt_success">"Key re-encrypted in the current format"</string>
 	<!-- Snackbar message shown when re-encrypting a key fails for a reason other than a wrong passphrase; the stored key is left unchanged -->
+	<!-- Error shown when the passphrase entered for re-encryption does not unlock the key. -->
+	<string name="pubkey_reencrypt_bad_passphrase">"Could not unlock the key with that passphrase. The stored key was not changed."</string>
 	<string name="pubkey_reencrypt_failed">"Could not re-encrypt key. The stored key was not changed."</string>
 	<!-- Dialog title when importing an encrypted SSH key file -->
 	<string name="pubkey_import_encrypted_title">"Import encrypted key"</string>

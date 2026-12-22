@@ -516,14 +516,22 @@ class PubkeyListViewModel @Inject constructor(
                     candidate
                 }
                 withContext(dispatchers.io) {
-                    repository.save(pubkey.copy(privateKey = newBlob))
+                    // Re-read the row so a change made after the list was rendered is kept, and only
+                    // replace the blob if it is still the one that was decoded.
+                    val current = repository.getById(pubkey.id)
+                        ?: throw IllegalStateException("Key no longer exists")
+                    val stored = current.privateKey
+                    if (stored == null || !stored.contentEquals(pubkey.privateKey)) {
+                        throw IllegalStateException("Key changed while re-encrypting")
+                    }
+                    repository.save(current.copy(privateKey = newBlob))
                 }
                 _uiState.update {
                     it.copy(notice = context.getString(R.string.pubkey_reencrypt_success))
                 }
             } catch (_: PubkeyUtils.BadPasswordException) {
                 _uiState.update {
-                    it.copy(error = "Failed to decrypt key: Bad password")
+                    it.copy(error = context.getString(R.string.pubkey_reencrypt_bad_passphrase))
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to re-encrypt key")
