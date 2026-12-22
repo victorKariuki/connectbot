@@ -182,7 +182,7 @@ class PubkeyEntityTest {
 
         assertThat(pubkey.id.version()).isEqualTo(4)
         assertThat(pubkey.storageType).isEqualTo(KeyStorageType.EXPORTABLE) // Default
-        assertThat(pubkey.allowBackup).isTrue() // Default
+        assertThat(pubkey.allowBackup).isFalse() // Default: excluded from backup
         assertThat(pubkey.keystoreAlias).isNull() // Default
     }
 
