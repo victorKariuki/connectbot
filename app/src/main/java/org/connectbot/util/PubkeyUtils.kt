@@ -167,5 +167,11 @@ object PubkeyUtils {
         }
     }
 
+    /**
+     * Returns true when a stored private key blob is in the current (v3, "CB3") format. Legacy and
+     * v2 blobs return false, as does a null blob.
+     */
+    fun isCurrentFormat(privateKey: ByteArray?): Boolean = privateKey != null && Encryptor.hasMagic(privateKey, Encryptor.V3_MAGIC)
+
     class BadPasswordException : Exception()
 }

@@ -121,6 +121,20 @@
 	<string name="pubkey_export_confirm_passphrase">"Confirm passphrase"</string>
 	<!-- Error message shown when the passphrase and confirmation passphrase don't match -->
 	<string name="pubkey_export_passphrase_mismatch">"Passphrases do not match"</string>
+	<!-- Menu item that rewrites a passphrase-protected key stored in an older format in the current format -->
+	<string name="pubkey_reencrypt">"Re-encrypt key"</string>
+	<!-- Dialog title for re-encrypting a key in the current format; asks for the key's current passphrase -->
+	<string name="pubkey_reencrypt_title">"Re-encrypt key"</string>
+	<!-- Dialog body explaining that the key will be rewritten in the new format; %1$s is the key nickname -->
+	<string name="pubkey_reencrypt_message">"Enter the current passphrase for '%1$s'. The key will be rewritten in the new format and stay protected by the same passphrase."</string>
+	<!-- Confirm button text for re-encrypting a key; submits the entered passphrase -->
+	<string name="pubkey_reencrypt_confirm">"Re-encrypt"</string>
+	<!-- Snackbar message shown after a key was successfully rewritten in the current format -->
+	<string name="pubkey_reencrypt_success">"Key re-encrypted in the current format"</string>
+	<!-- Snackbar message shown when re-encrypting a key fails for a reason other than a wrong passphrase; the stored key is left unchanged -->
+	<!-- Error shown when the passphrase entered for re-encryption does not unlock the key. -->
+	<string name="pubkey_reencrypt_bad_passphrase">"Could not unlock the key with that passphrase. The stored key was not changed."</string>
+	<string name="pubkey_reencrypt_failed">"Could not re-encrypt key. The stored key was not changed."</string>
 	<!-- Dialog title when importing an encrypted SSH key file -->
 	<string name="pubkey_import_encrypted_title">"Import encrypted key"</string>
 	<!-- Prompt asking user to enter the password to decrypt an imported key file. First parameter is key nickname, second is key type. -->

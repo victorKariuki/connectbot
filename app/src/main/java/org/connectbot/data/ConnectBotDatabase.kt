@@ -85,6 +85,7 @@ import java.util.UUID
  * - Version 20: Added PIV slot to pubkeys, accepting both shipped version-19 layouts (manual migration)
  * - Version 21: Store automatic Mosh locale selection as an empty string (AutoMigration)
  * - Version 22: Distinguish an explicit Default cryptographic policy from inheritance (AutoMigration)
+ * - Version 23: Added agent_added to pubkeys, defaulting to false (manual migration)
  * - Future versions: Use Room AutoMigration when possible for simple schema changes
  *
  * Security Considerations:
@@ -106,7 +107,7 @@ import java.util.UUID
         KeyboardMacro::class,
         KeyboardSettings::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -167,6 +168,13 @@ abstract class ConnectBotDatabase : RoomDatabase() {
                 if (!hasPivSlot) {
                     db.execSQL("ALTER TABLE pubkeys ADD COLUMN piv_slot INTEGER")
                 }
+            }
+        }
+
+        /** Marks pubkeys added through the remote SSH agent so PUBKEYID_ANY can skip them. */
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE pubkeys ADD COLUMN agent_added INTEGER NOT NULL DEFAULT 0")
             }
         }
 
