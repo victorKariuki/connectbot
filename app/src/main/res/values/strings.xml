@@ -1994,6 +1994,8 @@
     <string name="crypto_algorithm_unavailable">Unavailable on this device; retained in your configuration</string>
     <!-- Cryptographic policy editor: algorithm filtered. -->
     <string name="crypto_algorithm_filtered">Excluded by the key-size minimum</string>
+    <!-- Cryptographic policy editor: warning shown for an existing host that already enables legacy algorithms (CBC ciphers, 3DES, SHA-1). Not offered for new hosts. -->
+    <string name="crypto_legacy_warning">This host uses legacy algorithms (CBC ciphers, 3DES, or SHA-1) that are weak. Switch to a modern policy when the server supports it.</string>
     <!-- Cryptographic policy editor: algorithm default. -->
     <string name="crypto_algorithm_default">Enabled in Default</string>
     <!-- Cryptographic policy editor: algorithm optional. -->
