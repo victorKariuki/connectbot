@@ -59,6 +59,7 @@ import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
 import org.connectbot.service.requestBiometricAuth
 import org.connectbot.service.requestBooleanPrompt
+import org.connectbot.service.requestChangedHostKeyPrompt
 import org.connectbot.service.requestFido2Connect
 import org.connectbot.service.requestFido2Pin
 import org.connectbot.service.requestHostKeyFingerprintPrompt
@@ -309,6 +310,9 @@ open class SSH : AbsTransport {
         var fingerprints: String? = null
             private set
 
+        /** Algorithm of the host key most recently accepted by [verify]; used to filter extra keys. */
+        private var verifiedAlgorithm: String? = null
+
         override suspend fun verify(key: org.connectbot.sshlib.PublicKey): Boolean {
             val hostId = verifyHost?.id ?: return false
             val knownHostsList = manager?.hostRepository?.getKnownHostsForHostBlocking(hostId) ?: emptyList()
@@ -402,9 +406,11 @@ open class SSH : AbsTransport {
                     null
                 }
 
-                val result = bridge?.requestBooleanPrompt(
-                    instructions,
-                    res?.getString(R.string.prompt_continue_connecting) ?: "",
+                // The user must type the new fingerprint to replace the saved key; rejecting blocks the connection.
+                val result = bridge?.requestChangedHostKeyPrompt(
+                    hostname = hostname,
+                    instructions = instructions,
+                    sha256 = sha256,
                 )
                 if (result != null && result) {
                     verifyHost.let {
@@ -415,13 +421,26 @@ open class SSH : AbsTransport {
                     false
                 }
             }
-            if (accepted) fingerprints = "$sha256\nMD5:$md5"
+            if (accepted) {
+                fingerprints = "$sha256\nMD5:$md5"
+                verifiedAlgorithm = serverHostKeyAlgorithm
+            }
             return accepted
         }
 
         override suspend fun addKeys(keys: List<org.connectbot.sshlib.PublicKey>) {
             val currentHost = verifyHost ?: return
-            for (key in keys) {
+            // Extra keys are stored without a prompt, so only keep those matching the verified host key's algorithm.
+            val acceptedKeys = selectExtraHostKeys(verifiedAlgorithm, keys) { it.type }
+            if (acceptedKeys.size < keys.size) {
+                Timber.w(
+                    "%s: skipped %d extra host key(s) not matching verified algorithm %s",
+                    currentHost.hostname,
+                    keys.size - acceptedKeys.size,
+                    verifiedAlgorithm,
+                )
+            }
+            for (key in acceptedKeys) {
                 manager?.hostRepository?.saveKnownHostBlocking(
                     currentHost,
                     currentHost.hostname,

@@ -279,6 +279,13 @@ sealed class PromptRequest {
         val signatureAlgorithm: String? = null,
     ) : PromptRequest()
 
+    /** Prompt to replace a changed host key; accepting requires typing [sha256] */
+    data class ChangedHostKeyPrompt(
+        val hostname: String,
+        val instructions: String?,
+        val sha256: String,
+    ) : PromptRequest()
+
     data class HostKeyFingerprintPrompt(
         val hostname: String,
         val keyType: String,

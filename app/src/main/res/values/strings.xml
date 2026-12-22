@@ -205,6 +205,13 @@
 	<!-- The body of the warning a user gets when the host key has changed. Note that this can be a very serious attack, so we try to be as "loud" to the user as possible. -->
 	<string name="host_verification_failure_warning">"IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!"\n"Someone could be eavesdropping on you right now (man-in-the-middle attack)!"\n"It is also possible that the host key has just been changed."</string>
 
+	<!-- Instruction above the text field on the changed host key prompt. The user must type the new server fingerprint shown above to replace the saved key. -->
+	<string name="host_key_changed_type_fingerprint_instructions">"To replace the saved key, type the new server fingerprint (SHA256) exactly as shown:"</string>
+	<!-- Label of the text field where the user types the new host key fingerprint to confirm a changed host key -->
+	<string name="host_key_changed_fingerprint_label">"New fingerprint (SHA256)"</string>
+	<!-- Confirm button on the changed host key prompt. Only enabled once the typed fingerprint matches the new key. -->
+	<string name="host_key_changed_replace_button">"Replace key"</string>
+
 	<!-- Prompt user must answer yes or no to when the remote host fails verification of encryption fingerprint -->
 	<string name="prompt_continue_connecting">"Are you sure you want to continue connecting?"</string>
 
