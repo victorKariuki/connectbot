@@ -48,26 +48,44 @@ object PubkeyUtils {
             ", bytes=" + encoded.size + "]"
     }
 
+    /** Encrypts with the current (v3) format. */
     @Throws(Exception::class)
     private fun encrypt(cleartext: ByteArray?, secret: String): ByteArray {
-        val salt = ByteArray(SALT_SIZE)
+        val data = cleartext ?: throw IllegalArgumentException("Encryption failed: cleartext is null")
+        return Encryptor.encryptV3(secret, data)
+    }
 
-        val ciphertext = Encryptor.encrypt(salt, ITERATIONS, secret, cleartext)
-            ?: throw IllegalArgumentException("Encryption failed: ciphertext is null")
-
-        val complete = ByteArray(salt.size + ciphertext.size)
-
-        System.arraycopy(salt, 0, complete, 0, salt.size)
-        System.arraycopy(ciphertext, 0, complete, salt.size, ciphertext.size)
-
-        Arrays.fill(salt, 0x00.toByte())
-        Arrays.fill(ciphertext, 0x00.toByte())
-
-        return complete
+    /**
+     * Decrypts a stored blob. The format is chosen by its magic prefix: "CB3" is v3, "CB2" is v2,
+     * and anything else is the legacy format (8-byte salt, 1000 SHA-256 rounds). A matching v3 or
+     * v2 magic never falls through to another format: a failed decryption throws.
+     */
+    @Throws(Exception::class)
+    private fun decrypt(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
+        // A legacy blob's random 8-byte salt can begin with a magic prefix by chance (about 2^-24),
+        // so if a magic-prefixed decrypt fails, retry as legacy and rethrow the original error if that fails too.
+        val versioned: Exception? = try {
+            if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V3_MAGIC)) {
+                return Encryptor.decryptV3(saltAndCiphertext, secret)
+            }
+            if (Encryptor.hasMagic(saltAndCiphertext, Encryptor.V2_MAGIC)) {
+                return Encryptor.decryptV2(saltAndCiphertext, secret)
+                    ?: throw IllegalArgumentException("Truncated v2 key blob")
+            }
+            null
+        } catch (e: Exception) {
+            e
+        }
+        try {
+            return decryptLegacy(saltAndCiphertext, secret)
+        } catch (legacyError: Exception) {
+            if (versioned != null) throw versioned
+            throw legacyError
+        }
     }
 
     @Throws(Exception::class)
-    private fun decrypt(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
+    private fun decryptLegacy(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
         val salt = ByteArray(SALT_SIZE)
         val ciphertext = ByteArray(saltAndCiphertext.size - salt.size)
 

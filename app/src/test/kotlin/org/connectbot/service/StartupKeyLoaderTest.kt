@@ -18,6 +18,7 @@
 package org.connectbot.service
 
 import org.connectbot.data.EntityIds
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.util.HostConstants
 import org.junit.Assert.assertEquals
@@ -43,6 +44,7 @@ class StartupKeyLoaderTest {
         id = UUID(0, 1),
         nickname = "k",
         type = "RSA",
+        storageType = KeyStorageType.EXPORTABLE,
         privateKey = byteArrayOf(0),
         publicKey = byteArrayOf(0),
         encrypted = encrypted,

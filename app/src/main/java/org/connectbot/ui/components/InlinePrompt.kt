@@ -82,6 +82,7 @@ import org.connectbot.R
 import org.connectbot.piv.YubiKeyPiv
 import org.connectbot.service.PromptRequest
 import org.connectbot.service.PromptResponse
+import org.connectbot.transport.fingerprintMatches
 import org.connectbot.ui.theme.terminal
 
 /**
@@ -157,6 +158,14 @@ fun InlinePrompt(
 
             is PromptRequest.HostKeyFingerprintPrompt -> {
                 HostKeyFingerprintPromptContent(
+                    prompt = promptRequest,
+                    onAccept = { onResponse(PromptResponse.BooleanResponse(true)) },
+                    onReject = { onResponse(PromptResponse.BooleanResponse(false)) },
+                )
+            }
+
+            is PromptRequest.ChangedHostKeyPrompt -> {
+                ChangedHostKeyPromptContent(
                     prompt = promptRequest,
                     onAccept = { onResponse(PromptResponse.BooleanResponse(true)) },
                     onReject = { onResponse(PromptResponse.BooleanResponse(false)) },
@@ -468,6 +477,75 @@ private fun HostKeyFingerprintPromptContent(
                 modifier = Modifier.padding(start = 8.dp),
             ) {
                 Text(stringResource(R.string.button_yes))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangedHostKeyPromptContent(
+    prompt: PromptRequest.ChangedHostKeyPrompt,
+    onAccept: () -> Unit,
+    onReject: () -> Unit,
+) {
+    val terminalColors = MaterialTheme.colorScheme.terminal
+    var typedFingerprint by remember { mutableStateOf("") }
+    val canAccept = fingerprintMatches(typedFingerprint, prompt.sha256)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(terminalColors.overlayBackground)
+            .padding(16.dp),
+    ) {
+        if (!prompt.instructions.isNullOrEmpty()) {
+            Text(
+                text = prompt.instructions,
+                style = MaterialTheme.typography.bodyMedium,
+                color = terminalColors.overlayText,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+
+        Text(
+            text = stringResource(R.string.host_key_changed_type_fingerprint_instructions),
+            style = MaterialTheme.typography.bodyLarge,
+            color = terminalColors.overlayText,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+
+        Text(
+            text = prompt.sha256,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            color = terminalColors.overlayTextSecondary,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+
+        OutlinedTextField(
+            value = typedFingerprint,
+            onValueChange = { typedFingerprint = it },
+            label = { Text(stringResource(R.string.host_key_changed_fingerprint_label), color = terminalColors.overlayTextSecondary) },
+            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            singleLine = true,
+            colors = terminalPromptTextFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onReject) {
+                Text(stringResource(R.string.button_no), color = terminalColors.overlayText)
+            }
+            Button(
+                onClick = onAccept,
+                enabled = canAccept,
+                modifier = Modifier.padding(start = 8.dp),
+            ) {
+                Text(stringResource(R.string.host_key_changed_replace_button))
             }
         }
     }

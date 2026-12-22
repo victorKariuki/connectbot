@@ -28,6 +28,7 @@ import org.connectbot.R
 import org.connectbot.data.EntityIds
 import org.connectbot.data.PubkeyRepository
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.service.PromptManager
 import org.connectbot.service.PromptRequest
@@ -204,6 +205,7 @@ class SSHAuthenticationTest {
             nickname = "encrypted-rsa",
             type = "RSA",
             publicKey = pair.public.encoded,
+            storageType = KeyStorageType.EXPORTABLE,
             privateKey = PubkeyUtils.getEncodedPrivate(pair.private, "passphrase"),
             encrypted = true,
             startup = false,
@@ -453,6 +455,7 @@ class SSHAuthenticationTest {
             nickname = nickname,
             type = "EC",
             publicKey = pair.public.encoded,
+            storageType = KeyStorageType.EXPORTABLE,
             privateKey = pair.private.encoded,
             encrypted = false,
             startup = false,

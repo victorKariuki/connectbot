@@ -111,6 +111,10 @@ data class HostEditorUiState(
     val isMoshNetworkTimeoutValid: Boolean
         get() = moshNetworkTimeout.isBlank() ||
             (moshNetworkTimeout.all { it in '0'..'9' } && moshNetworkTimeout.toIntOrNull() != null)
+
+    /** Legacy choices are offered only to saved hosts that already enable one, so new hosts cannot select them. */
+    val legacyAlgorithmsVisible: Boolean
+        get() = hostId != EntityIds.NONE && crypto.effectivePolicy(globalCrypto).enablesLegacyAlgorithms()
 }
 
 @HiltViewModel

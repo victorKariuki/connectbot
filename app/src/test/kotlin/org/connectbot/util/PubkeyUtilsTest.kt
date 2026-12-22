@@ -19,6 +19,7 @@ package org.connectbot.util
 
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.sshlib.SshSigning
 import org.junit.Test
@@ -42,6 +43,7 @@ class PubkeyUtilsTest {
     private fun storedEd25519(password: String?) = Pubkey(
         nickname = "legacy",
         type = "Ed25519",
+        storageType = KeyStorageType.EXPORTABLE,
         privateKey = PubkeyUtils.getEncodedPrivate(ed25519KeyPair.private, password),
         publicKey = ed25519KeyPair.public.encoded,
         encrypted = !password.isNullOrEmpty(),

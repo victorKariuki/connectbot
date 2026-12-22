@@ -142,6 +142,30 @@ fun TerminalBridge.requestHostKeyFingerprintPrompt(
 }
 
 /**
+ * Request confirmation to replace a changed host key. The user must type the
+ * new SHA-256 fingerprint before the connection can continue.
+ *
+ * @param hostname The hostname being connected to
+ * @param instructions Optional warning text shown above the confirmation
+ * @param sha256 The new key's SHA-256 fingerprint the user must type
+ * @return true if the user confirmed, false if rejected, null if cancelled
+ */
+fun TerminalBridge.requestChangedHostKeyPrompt(
+    hostname: String,
+    instructions: String?,
+    sha256: String,
+): Boolean? {
+    return try {
+        runBlocking {
+            promptManager.requestChangedHostKeyPrompt(hostname, instructions, sha256)
+        }
+    } catch (e: CancellationException) {
+        Timber.w("Attempted prompt on a closed stream.")
+        return null
+    }
+}
+
+/**
  * Request FIDO2 security key connection for authentication.
  *
  * @param keyNickname The nickname of the key for display

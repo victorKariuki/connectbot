@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.connectbot.data.PubkeyRepository
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.service.TerminalBridge
 import org.connectbot.service.TerminalManager
@@ -47,6 +48,7 @@ class SSHImportedKeyTest {
             nickname = "broken",
             type = "IMPORTED",
             publicKey = byteArrayOf(),
+            storageType = KeyStorageType.EXPORTABLE,
             privateKey = "invalid PEM".toByteArray(),
             encrypted = false,
             startup = false,

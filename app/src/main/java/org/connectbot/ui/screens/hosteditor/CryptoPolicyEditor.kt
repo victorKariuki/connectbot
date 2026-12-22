@@ -114,10 +114,14 @@ internal fun CryptoPolicyEditor(
     defaultMinimumDhBits: Int? = null,
     globalPolicy: HostCryptoConfig? = null,
     enabled: Boolean = true,
+    legacyVisible: Boolean = false,
 ) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    val presets = listOf("DEFAULT", "FUTURE", "FIPS", "LEGACY", "CUSTOM")
+    val presets = listOf("DEFAULT", "FUTURE", "FIPS", "LEGACY", "CUSTOM").filter { it != "LEGACY" || legacyVisible || config.preset == "LEGACY" }
     val policies = if (globalPolicy == null) presets else listOf("INHERIT") + presets
+    val visibleCatalog = remember(catalog, legacyVisible) {
+        catalog.mapValues { (_, algorithms) -> algorithms.filter { isAlgorithmVisible(it.name, legacyVisible) } }
+    }
     val selected = if (globalPolicy != null && config.usesGlobalPolicy) "INHERIT" else config.preset
     val effective = globalPolicy?.let(config::effectivePolicy) ?: config
     val resolve by rememberUpdatedState(onResolve)
@@ -144,6 +148,15 @@ internal fun CryptoPolicyEditor(
                 onChange(config.copy(preset = if (it == "INHERIT") "DEFAULT" else it, overrideDefault = globalPolicy != null && it == "DEFAULT"))
             },
         )
+        if (legacyVisible) {
+            // Warning shown beneath the policy picker when this host already uses legacy algorithms.
+            Text(
+                text = stringResource(R.string.crypto_legacy_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
         Text(
             if (selected == "INHERIT" && globalPolicy != null) {
                 stringResource(R.string.crypto_policy_inherited_summary, policyLabel(globalPolicy.preset))
@@ -184,8 +197,9 @@ internal fun CryptoPolicyEditor(
             AlgorithmEditorDialog(
                 category = category,
                 config = config,
-                catalog = catalog[category].orEmpty(),
+                catalog = visibleCatalog[category].orEmpty(),
                 defaults = defaults[category].orEmpty(),
+                legacyVisible = legacyVisible,
                 onResolve = onResolve,
                 onDismiss = { editing = null },
                 onApply = {
@@ -272,6 +286,7 @@ private fun AlgorithmEditorDialog(
     config: HostCryptoConfig,
     catalog: List<SshAlgorithm>,
     defaults: List<String>,
+    legacyVisible: Boolean,
     onResolve: suspend (HostCryptoConfig) -> SshCryptoPolicy?,
     onDismiss: () -> Unit,
     onApply: (String?) -> Unit,
@@ -374,7 +389,7 @@ private fun AlgorithmEditorDialog(
                         }) { selected ->
                             val next = AlgorithmEditMode.valueOf(selected)
                             if (next == AlgorithmEditMode.EXACT && !exactInitialized) {
-                                val seeded = intendedAlgorithmOrder(defaults, rules).joinToString(",")
+                                val seeded = intendedAlgorithmOrder(defaults.filter { isAlgorithmVisible(it, legacyVisible) }, rules).joinToString(",")
                                 exact.edit {
                                     replace(0, length, seeded)
                                     selection = TextRange(seeded.length)
