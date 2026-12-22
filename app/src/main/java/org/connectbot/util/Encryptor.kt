@@ -21,7 +21,9 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Arrays
 import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /*
@@ -189,5 +191,73 @@ object Encryptor {
         Arrays.fill(iv, 0x00.toByte())
 
         return cipher.doFinal(ciphertext)
+    }
+
+    /** Magic prefix that marks the v2 key-encryption format ("CB2"). */
+    val V2_MAGIC: ByteArray = byteArrayOf(0x43, 0x42, 0x32)
+
+    /** Salt size in bytes for the v2 format. */
+    const val V2_SALT_SIZE = 16
+
+    /** PBKDF2 iteration count for the v2 format (OWASP guidance for PBKDF2-HMAC-SHA256). */
+    private const val V2_ITERATIONS = 600_000
+
+    /**
+     * Encrypt with the v2 format: magic || salt || AES-256-CBC ciphertext.
+     * The key and IV are derived with PBKDF2-HMAC-SHA256 using a random 16-byte salt.
+     */
+    @Throws(Exception::class)
+    fun encryptV2(password: String, cleartext: ByteArray): ByteArray {
+        val salt = ByteArray(V2_SALT_SIZE)
+        SecureRandom().nextBytes(salt)
+
+        val material = deriveV2(password, salt)
+        try {
+            val cipher = Cipher.getInstance(CIPHER_ALGORITHM)
+            cipher.init(
+                Cipher.ENCRYPT_MODE,
+                SecretKeySpec(material.copyOfRange(0, 32), KEY_ALGORITHM),
+                IvParameterSpec(material.copyOfRange(32, 48)),
+            )
+            val ciphertext = cipher.doFinal(cleartext)
+            return V2_MAGIC + salt + ciphertext
+        } finally {
+            Arrays.fill(material, 0x00.toByte())
+        }
+    }
+
+    /**
+     * Decrypt a v2 blob (magic || salt || ciphertext). Returns null if the blob is not v2.
+     */
+    @Throws(Exception::class)
+    fun decryptV2(data: ByteArray, password: String): ByteArray? {
+        if (data.size < V2_MAGIC.size + V2_SALT_SIZE || !data.copyOfRange(0, V2_MAGIC.size).contentEquals(V2_MAGIC)) {
+            return null
+        }
+        val salt = data.copyOfRange(V2_MAGIC.size, V2_MAGIC.size + V2_SALT_SIZE)
+        val ciphertext = data.copyOfRange(V2_MAGIC.size + V2_SALT_SIZE, data.size)
+
+        val material = deriveV2(password, salt)
+        try {
+            val cipher = Cipher.getInstance(CIPHER_ALGORITHM)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                SecretKeySpec(material.copyOfRange(0, 32), KEY_ALGORITHM),
+                IvParameterSpec(material.copyOfRange(32, 48)),
+            )
+            return cipher.doFinal(ciphertext)
+        } finally {
+            Arrays.fill(material, 0x00.toByte())
+        }
+    }
+
+    /** Derive 48 bytes: 32-byte AES-256 key followed by a 16-byte IV. */
+    private fun deriveV2(password: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(password.toCharArray(), salt, V2_ITERATIONS, 48 * 8)
+        try {
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
     }
 }

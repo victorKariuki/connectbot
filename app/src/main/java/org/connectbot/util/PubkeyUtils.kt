@@ -48,26 +48,30 @@ object PubkeyUtils {
             ", bytes=" + encoded.size + "]"
     }
 
+    /** Encrypts with the current (v2) format. */
     @Throws(Exception::class)
     private fun encrypt(cleartext: ByteArray?, secret: String): ByteArray {
-        val salt = ByteArray(SALT_SIZE)
+        val data = cleartext ?: throw IllegalArgumentException("Encryption failed: cleartext is null")
+        return Encryptor.encryptV2(secret, data)
+    }
 
-        val ciphertext = Encryptor.encrypt(salt, ITERATIONS, secret, cleartext)
-            ?: throw IllegalArgumentException("Encryption failed: ciphertext is null")
-
-        val complete = ByteArray(salt.size + ciphertext.size)
-
-        System.arraycopy(salt, 0, complete, 0, salt.size)
-        System.arraycopy(ciphertext, 0, complete, salt.size, ciphertext.size)
-
-        Arrays.fill(salt, 0x00.toByte())
-        Arrays.fill(ciphertext, 0x00.toByte())
-
-        return complete
+    /**
+     * Decrypts either the v2 format or the legacy format (8-byte salt, 1000 SHA-256 rounds).
+     * Legacy blobs are still readable so existing keys keep working.
+     */
+    @Throws(Exception::class)
+    private fun decrypt(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
+        val v2 = try {
+            Encryptor.decryptV2(saltAndCiphertext, secret)
+        } catch (e: Exception) {
+            null
+        }
+        if (v2 != null) return v2
+        return decryptLegacy(saltAndCiphertext, secret)
     }
 
     @Throws(Exception::class)
-    private fun decrypt(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
+    private fun decryptLegacy(saltAndCiphertext: ByteArray, secret: String): ByteArray? {
         val salt = ByteArray(SALT_SIZE)
         val ciphertext = ByteArray(saltAndCiphertext.size - salt.size)
 
