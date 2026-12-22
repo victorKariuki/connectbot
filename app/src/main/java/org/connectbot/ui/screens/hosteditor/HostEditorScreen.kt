@@ -586,6 +586,7 @@ fun HostEditorScreenContent(
                         uiState.defaultMinimumRsaBits,
                         uiState.defaultMinimumDhBits,
                         globalPolicy = uiState.globalCrypto,
+                        legacyVisible = uiState.legacyAlgorithmsVisible,
                     )
                 }
                 if (hostId != EntityIds.NONE) {
