@@ -506,6 +506,7 @@ open class SSH : AbsTransport {
                         if (pubkeyId == HostConstants.PUBKEYID_ANY) {
                             bridge?.outputLine(manager?.res?.getString(R.string.terminal_auth_pubkey_any))
                             loadedKeys.forEach { entry ->
+                                if (entry.second.pubkey?.agentAdded == true) return@forEach
                                 val keyPair = entry.second.pair ?: return@forEach
                                 try {
                                     if (preparePublicKeyAuthentication(client, keyPair)) {
@@ -1118,6 +1119,7 @@ open class SSH : AbsTransport {
                             keys.addAll(fido2Keys.map(::fido2AuthenticationKey))
                             if (pubkeyId == HostConstants.PUBKEYID_ANY) {
                                 manager?.loadedKeypairs?.entries?.forEach { entry ->
+                                    if (entry.value.pubkey?.agentAdded == true) return@forEach
                                     val keyPair = entry.value.pair ?: return@forEach
                                     try {
                                         if (preparePublicKeyAuthentication(jumpClient, keyPair)) {
@@ -1774,6 +1776,7 @@ open class SSH : AbsTransport {
                 storageType = KeyStorageType.EXPORTABLE,
                 allowBackup = true,
                 keystoreAlias = null,
+                agentAdded = true,
             )
             terminalManager.addKey(pubkey, keyPair)
             return AgentResult.Success(terminalManager.getKey(comment) === keyPair)

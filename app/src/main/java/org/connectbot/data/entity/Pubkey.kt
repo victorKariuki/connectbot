@@ -77,6 +77,14 @@ data class Pubkey(
     @ColumnInfo(name = "allow_backup")
     val allowBackup: Boolean = false,
 
+    /**
+     * True when this key was added through the remote SSH agent protocol. Such keys are
+     * still usable by explicit selection, but are excluded from PUBKEYID_ANY offering so
+     * a remote agent client cannot silently widen which keys are offered to servers.
+     */
+    @ColumnInfo(name = "agent_added", defaultValue = "0")
+    val agentAdded: Boolean = false,
+
     @ColumnInfo(name = "keystore_alias")
     val keystoreAlias: String? = null,
 
@@ -138,6 +146,7 @@ data class Pubkey(
         if (createdDate != other.createdDate) return false
         if (storageType != other.storageType) return false
         if (allowBackup != other.allowBackup) return false
+        if (agentAdded != other.agentAdded) return false
         if (keystoreAlias != other.keystoreAlias) return false
         if (credentialId != null) {
             if (other.credentialId == null) return false
@@ -164,6 +173,7 @@ data class Pubkey(
         result = 31 * result + createdDate.hashCode()
         result = 31 * result + storageType.hashCode()
         result = 31 * result + allowBackup.hashCode()
+        result = 31 * result + agentAdded.hashCode()
         result = 31 * result + (keystoreAlias?.hashCode() ?: 0)
         result = 31 * result + (credentialId?.contentHashCode() ?: 0)
         result = 31 * result + (fido2RpId?.hashCode() ?: 0)
