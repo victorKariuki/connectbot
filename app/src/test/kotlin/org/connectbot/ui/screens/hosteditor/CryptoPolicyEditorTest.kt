@@ -65,7 +65,7 @@ class CryptoPolicyEditorTest {
     ) {
         compose.setContent {
             MaterialTheme {
-                CryptoPolicyEditor(config.value, mapOf(AlgorithmCategory.KEX to names.map { SshAlgorithm(it, true, true) }), mapOf(AlgorithmCategory.KEX to names), { config.value = it }, resolve, minimumRsa, minimumDh)
+                CryptoPolicyEditor(config.value, mapOf(AlgorithmCategory.KEX to names.map { SshAlgorithm(it, true, true) }), mapOf(AlgorithmCategory.KEX to names), { config.value = it }, resolve, minimumRsa, minimumDh, legacyVisible = true)
             }
         }
     }

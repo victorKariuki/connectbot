@@ -157,14 +157,15 @@ class SSHRekeyOutputTest {
         `when`(repository.getKnownHostsForHostBlocking(host.id)).thenReturn(listOf(oldKey))
         val prompts = mock(PromptManager::class.java)
         `when`(bridge.promptManager).thenReturn(prompts)
-        val question = context.getString(R.string.prompt_continue_connecting)
-        `when`(prompts.requestBooleanPrompt(null, question)).thenReturn(true)
+        val sha256 = KeyFingerprint.sha256(keyBytes)
+        // At login the warning is written to the terminal, so no instructions are passed to the prompt.
+        `when`(prompts.requestChangedHostKeyPrompt(host.hostname, null, sha256)).thenReturn(true)
 
         assertTrue(SSH(host, bridge, manager).ConnectBotHostKeyVerifier().verify(key))
 
         verify(bridge).outputLine(context.getString(R.string.host_verification_failure_warning))
         verify(bridge).outputLine(expectedFingerprintMessage())
-        verify(prompts).requestBooleanPrompt(null, question)
+        verify(prompts).requestChangedHostKeyPrompt(host.hostname, null, sha256)
         verify(repository).saveKnownHostBlocking(host, host.hostname, host.port, key.type, keyBytes)
         assertLogContains(expectedChangedKeyWarningMessage())
     }
