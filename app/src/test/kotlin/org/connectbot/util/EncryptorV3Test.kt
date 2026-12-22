@@ -132,6 +132,7 @@ class EncryptorV3Test {
     fun legacyBlobStillDecryptsThroughPubkeyUtils() {
         val keyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
         val salt = ByteArray(8)
+
         @Suppress("DEPRECATION")
         val legacy = Encryptor.encrypt(salt, 1000, "passphrase", keyPair.private.encoded)!!
         val legacyBlob = salt + legacy
