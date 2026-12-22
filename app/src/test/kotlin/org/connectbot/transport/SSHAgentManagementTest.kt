@@ -58,9 +58,10 @@ class SSHAgentManagementTest {
         assertEquals(AgentResult.Success(true), provider.removeIdentity(blob))
         val keys = linkedMapOf("one" to TerminalManager.KeyHolder(), "two" to TerminalManager.KeyHolder())
         `when`(manager.loadedKeypairs).thenReturn(keys)
-        assertEquals(AgentResult.Success(true), provider.removeAllIdentities())
-        verify(manager).removeKey("one")
-        verify(manager).removeKey("two")
+        // The remote side may not remove every loaded key; the request is refused and nothing is removed.
+        assertEquals(AgentResult.Success(false), provider.removeAllIdentities())
+        verify(manager, never()).removeKey("one")
+        verify(manager, never()).removeKey("two")
     }
 
     @Test

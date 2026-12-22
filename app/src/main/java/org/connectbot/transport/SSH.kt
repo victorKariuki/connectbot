@@ -860,7 +860,9 @@ open class SSH : AbsTransport {
     }
 
     private fun getOrUnlockKey(pubkey: Pubkey): KeyPair? {
-        if (manager?.isKeyLoaded(pubkey.nickname) == true) {
+        // Keystore keys are cached only for the biometric window; each use must go through the biometric branch.
+        val cachedStorage = manager?.loadedKeypairs?.get(pubkey.nickname)?.pubkey?.storageType
+        if (cachedStorage != KeyStorageType.ANDROID_KEYSTORE && manager?.isKeyLoaded(pubkey.nickname) == true) {
             Timber.d("Found unlocked key '%s' already in-memory", pubkey.nickname)
             return manager?.getKey(pubkey.nickname)
         }
@@ -1757,6 +1759,8 @@ open class SSH : AbsTransport {
             // Do not silently accept a lifetime constraint the cache cannot enforce.
             if (agentLockPassphrase != null || lifetimeSeconds != null) return AgentResult.Success(false)
             val terminalManager = manager ?: return AgentResult.Success(false)
+            // Never replace a key the user already loaded; the remote side cannot silently swap it.
+            if (terminalManager.isKeyLoaded(comment)) return AgentResult.Success(false)
             val pubkey = Pubkey(
                 id = UUID.randomUUID(),
                 nickname = comment,
@@ -1778,10 +1782,8 @@ open class SSH : AbsTransport {
         override suspend fun removeIdentity(publicKeyBlob: ByteArray): AgentResult<Boolean> = AgentResult.Success(agentLockPassphrase == null && manager?.removeKey(publicKeyBlob) == true)
 
         override suspend fun removeAllIdentities(): AgentResult<Boolean> {
-            if (agentLockPassphrase != null) return AgentResult.Success(false)
-            val terminalManager = manager ?: return AgentResult.Success(false)
-            terminalManager.loadedKeypairs.keys.toList().forEach { terminalManager.removeKey(it) }
-            return AgentResult.Success(true)
+            // Removing every loaded key from the remote side is refused: it has no confirmation step.
+            return AgentResult.Success(false)
         }
 
         override suspend fun isLocked(): Boolean = agentLockPassphrase != null
@@ -1826,12 +1828,13 @@ open class SSH : AbsTransport {
 
             if (useAuthAgent == HostConstants.AUTHAGENT_NO) return AgentResult.Success(null)
             val holder = manager?.loadedKeypairs?.get(nickname)
+            // Capture the key before prompting so a concurrent add cannot swap it in before signing.
+            val keyPair = manager?.getKey(nickname) ?: return AgentResult.Success(null)
             if (useAuthAgent == HostConstants.AUTHAGENT_CONFIRM || holder?.pubkey?.confirmation == true) {
                 if (!promptForPubkeyUse(nickname)) return AgentResult.Success(null)
             }
             if (agentLockPassphrase != null) return AgentResult.Success(null)
 
-            val keyPair = manager?.getKey(nickname) ?: return AgentResult.Success(null)
             val algo = determineAlgorithm(keyPair, context.flags)
             return try {
                 AgentResult.Success(SshSigning.signWithKeyPair(algo, keyPair, context.dataToSign))
