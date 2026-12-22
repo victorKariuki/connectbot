@@ -950,6 +950,7 @@ class PubkeyListViewModel @Inject constructor(
                 startup = false,
                 confirmation = false,
                 createdDate = System.currentTimeMillis(),
+                storageType = KeyStorageType.EXPORTABLE,
                 privateKey = privateKeyBytes,
                 publicKey = kp.public.encoded,
             )
@@ -1009,6 +1010,7 @@ class PubkeyListViewModel @Inject constructor(
                     startup = false,
                     confirmation = false,
                     createdDate = System.currentTimeMillis(),
+                    storageType = KeyStorageType.EXPORTABLE,
                     privateKey = kp.private.encoded,
                     publicKey = kp.public.encoded,
                 ),

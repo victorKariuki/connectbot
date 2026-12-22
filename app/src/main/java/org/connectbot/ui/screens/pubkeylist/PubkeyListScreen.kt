@@ -94,6 +94,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import org.connectbot.R
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.piv.YubiKeyPiv
 import org.connectbot.ui.LocalTerminalManager
@@ -1223,6 +1224,7 @@ private fun PubkeyListScreenPopulatedPreview() {
                         createdDate = System.currentTimeMillis(),
                         privateKey = ByteArray(0),
                         publicKey = ByteArray(0),
+                        storageType = KeyStorageType.EXPORTABLE,
                     ),
                     Pubkey(
                         id = UUID(0, 2),
@@ -1234,6 +1236,7 @@ private fun PubkeyListScreenPopulatedPreview() {
                         createdDate = System.currentTimeMillis(),
                         privateKey = ByteArray(0),
                         publicKey = ByteArray(0),
+                        storageType = KeyStorageType.EXPORTABLE,
                     ),
                     Pubkey(
                         id = UUID(0, 3),
@@ -1245,6 +1248,7 @@ private fun PubkeyListScreenPopulatedPreview() {
                         createdDate = System.currentTimeMillis(),
                         privateKey = ByteArray(0),
                         publicKey = ByteArray(0),
+                        storageType = KeyStorageType.EXPORTABLE,
                     ),
                 ),
                 isLoading = false,

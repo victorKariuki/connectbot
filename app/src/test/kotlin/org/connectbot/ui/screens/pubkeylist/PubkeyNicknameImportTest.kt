@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.connectbot.data.PubkeyRepository
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.sshlib.SshKeys
@@ -57,6 +58,7 @@ class PubkeyNicknameImportTest {
     private val placeholder = Pubkey(
         nickname = "",
         type = "RSA",
+        storageType = KeyStorageType.EXPORTABLE,
         privateKey = null,
         publicKey = byteArrayOf(),
         encrypted = false,

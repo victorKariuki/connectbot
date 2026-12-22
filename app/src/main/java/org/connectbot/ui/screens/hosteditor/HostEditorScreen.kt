@@ -81,6 +81,7 @@ import org.connectbot.data.EntityIds
 import org.connectbot.data.entity.ColorScheme
 import org.connectbot.data.entity.Host
 import org.connectbot.data.entity.HostCryptoConfig
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Profile
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.data.entity.TelnetEchoMode
@@ -1503,6 +1504,7 @@ private fun HostEditorScreenPreview() {
                         startup = false,
                         confirmation = false,
                         createdDate = System.currentTimeMillis(),
+                        storageType = KeyStorageType.EXPORTABLE,
                     ),
                 ),
                 useAuthAgent = "yes",

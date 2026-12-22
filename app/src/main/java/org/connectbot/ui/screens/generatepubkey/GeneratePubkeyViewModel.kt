@@ -392,6 +392,7 @@ class GeneratePubkeyViewModel @Inject constructor(
                     startup = state.unlockAtStartup,
                     confirmation = state.confirmUse,
                     createdDate = System.currentTimeMillis(),
+                    storageType = KeyStorageType.EXPORTABLE,
                 )
 
                 repository.save(pubkey)

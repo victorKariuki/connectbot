@@ -61,6 +61,7 @@ class PubkeyCapabilitiesTest {
     private val software = Pubkey(
         nickname = "test",
         type = "EC",
+        storageType = KeyStorageType.EXPORTABLE,
         privateKey = byteArrayOf(1),
         publicKey = byteArrayOf(2),
         encrypted = false,

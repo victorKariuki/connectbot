@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.connectbot.data.entity.ColorPalette
 import org.connectbot.data.entity.ColorScheme
 import org.connectbot.data.entity.Host
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.PortForward
 import org.connectbot.data.entity.Profile
 import org.connectbot.data.entity.Pubkey
@@ -240,7 +241,7 @@ class UuidRepositoryTest {
     @Test
     fun pubkeySaveUpdateLookupAndObservationPreserveUuid() = runBlocking {
         val repository = PubkeyRepository(database.pubkeyDao())
-        val key = Pubkey(nickname = "Key", type = "ssh-ed25519", privateKey = byteArrayOf(1), publicKey = byteArrayOf(2), encrypted = false, startup = false, confirmation = false, createdDate = 0)
+        val key = Pubkey(nickname = "Key", type = "ssh-ed25519", privateKey = byteArrayOf(1), publicKey = byteArrayOf(2), encrypted = false, startup = false, confirmation = false, createdDate = 0, storageType = KeyStorageType.EXPORTABLE)
         assertEquals(key, repository.save(key))
         assertEquals(key, repository.getById(key.id))
         assertEquals(key, repository.getByIdBlocking(key.id))

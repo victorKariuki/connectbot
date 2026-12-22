@@ -181,9 +181,10 @@ class PubkeyEntityTest {
         )
 
         assertThat(pubkey.id.version()).isEqualTo(4)
-        assertThat(pubkey.storageType).isEqualTo(KeyStorageType.EXPORTABLE) // Default
+        assertThat(pubkey.storageType).isEqualTo(KeyStorageType.ANDROID_KEYSTORE) // Default: keystore-only
         assertThat(pubkey.allowBackup).isFalse() // Default: excluded from backup
         assertThat(pubkey.keystoreAlias).isNull() // Default
+        assertThat(pubkey.canExportPrivateKey).isFalse() // Default keys are not exportable
     }
 
     @Test

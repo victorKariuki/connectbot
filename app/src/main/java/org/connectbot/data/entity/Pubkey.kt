@@ -72,7 +72,7 @@ data class Pubkey(
     val createdDate: Long,
 
     @ColumnInfo(name = "storage_type")
-    val storageType: KeyStorageType = KeyStorageType.EXPORTABLE,
+    val storageType: KeyStorageType = KeyStorageType.ANDROID_KEYSTORE,
 
     @ColumnInfo(name = "allow_backup")
     val allowBackup: Boolean = false,

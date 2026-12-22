@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.connectbot.data.EntityIds
 import org.connectbot.data.PubkeyRepository
+import org.connectbot.data.entity.KeyStorageType
 import org.connectbot.data.entity.Pubkey
 import org.connectbot.di.CoroutineDispatchers
 import org.connectbot.util.HostConstants
@@ -95,6 +96,7 @@ class PubkeyEditorViewModelTest {
             id = UUID(0, 42),
             nickname = "encrypted-key",
             type = "RSA",
+            storageType = KeyStorageType.EXPORTABLE,
             privateKey = byteArrayOf(1, 2, 3),
             publicKey = byteArrayOf(4, 5, 6),
             encrypted = true,
